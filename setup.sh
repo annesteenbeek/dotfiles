@@ -173,7 +173,7 @@ install_pyenv () {
 }
 
 install_neovim () {
-  # Release builds: distro packages are too old for tinyvim (needs nvim 0.11+,
+  # Release builds: distro packages are too old for LazyVim (needs nvim 0.11.2+,
   # and nvim-treesitter needs a newer tree-sitter CLI than Debian ships)
   NVIM_VERSION="v0.12.6"
   TS_VERSION="v0.27.1"
@@ -211,13 +211,23 @@ install_neovim () {
 install_neovim_plugins () {
   info "Installing neovim plugins"
   NVIM="$(command -v nvim || echo ~/.local/bin/nvim)"
-  # restore = the plugin versions pinned in lazy-lock.json
+  # Links left behind by an older config (e.g. tinyvim's lua/plugins/configs/*)
+  find ~/.config/nvim -xtype l -delete 2>/dev/null
+  # LazyVim: restore = the plugin versions pinned in lazy-lock.json.
+  # Treesitter parsers and Mason tools are installed by LazyVim itself on first start.
   PATH=~/.local/bin:$PATH "$NVIM" --headless "+Lazy! restore" +qa
-  PATH=~/.local/bin:$PATH "$NVIM" --headless \
-    -c 'lua require("nvim-treesitter").install({ "lua", "luadoc", "printf", "vim", "vimdoc" }):wait(300000)' -c qa
-  # MasonInstallAll reinstalls everything, so only run it once
-  if [[ ! -d ~/.local/share/nvim/mason/bin ]]; then
-    PATH=~/.local/bin:$PATH "$NVIM" --headless -c MasonInstallAll -c qa
+}
+
+install_lazygit () {
+  # Git TUI; LazyVim opens it with <leader>gg
+  if [ "$MACHINE" == "debian" ]; then
+    if apt-cache show lazygit &> /dev/null; then
+      sudo apt install -y -q lazygit
+    else
+      warn "lazygit is not in this distro's repos (Debian < 13), skipping"
+    fi
+  elif [ "$MACHINE" == "osx" ]; then
+    brew install lazygit
   fi
 }
 
@@ -281,6 +291,7 @@ install_fzf
 install_vim_plugins
 install_neovim
 install_neovim_plugins
+install_lazygit
 install_tmux_plugins
 install_ranger_plugins
 install_lsd
