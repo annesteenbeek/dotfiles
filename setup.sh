@@ -66,7 +66,16 @@ place_dotfiles() {
         fi
       elif [ -e "${dest}" ]; then
         # Not a link
-        mv --backup=numbered ~/."$file_path" "$OLDDIR"
+        # Portable numbered backup (BSD mv on macOS has no --backup)
+        backup="$OLDDIR$file_path"
+        mkdir -p "$(dirname "$backup")"
+        if [ -e "$backup" ]; then
+          n=1
+          while [ -e "$backup.~$n~" ]; do n=$((n + 1)); done
+          backup="$backup.~$n~"
+        fi
+        warn "Backing up existing $dest to $backup"
+        mv "$dest" "$backup"
         ln -s "$source_path" "$dest"
       else
         # Missing
@@ -107,7 +116,8 @@ install_vim_plugins () {
     curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
       https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
   fi
-  vim +PlugInstall +qall
+  # Headless: works without a TTY (e.g. from scripts or a non-interactive shell)
+  vim -Es -u ~/.vimrc -i NONE -c "PlugInstall --sync" -c "qa" </dev/null || warn "vim PlugInstall reported errors"
   # TODO install vim plugins, mainly command T, which requires ruby make
   # TODO also install code formaters, pylint
 }
