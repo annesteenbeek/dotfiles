@@ -241,6 +241,45 @@ install_lazygit () {
   fi
 }
 
+install_yazi () {
+  # File manager (replaces ranger). Previews: images through the terminal's
+  # graphics protocol (chafa as fallback), PDFs via pdftoppm (poppler),
+  # other image formats via ImageMagick, SVG via resvg.
+  YAZI_VERSION="v26.9.1"
+  if [ "$MACHINE" == "osx" ]; then
+    brew install yazi poppler chafa imagemagick resvg sevenzip jq fd ripgrep
+  elif [ "$MACHINE" == "debian" ]; then
+    # Optional preview helpers; skip those this distro doesn't package (7zip and resvg need Debian 13)
+    for pkg in poppler-utils chafa imagemagick resvg 7zip jq fd-find ripgrep file; do
+      if apt-cache show "$pkg" &> /dev/null; then
+        sudo apt install -y -q "$pkg"
+      else
+        warn "$pkg is not in this distro's repos, skipping"
+      fi
+    done
+    mkdir -p ~/.local/bin
+    # Debian names fd "fdfind"; yazi looks for "fd"
+    if command -v fdfind &> /dev/null && ! command -v fd &> /dev/null; then
+      ln -sfn "$(command -v fdfind)" ~/.local/bin/fd
+    fi
+    if [[ "$(~/.local/bin/yazi --version 2>/dev/null | head -1)" != "Yazi ${YAZI_VERSION#v}"* ]]; then
+      if [ "$UNAME" == "x86_64" ]; then
+        yazi_zip="yazi-x86_64-unknown-linux-musl"; yazi_sha="9b9c39decccf8cb0ff53a7d637d38f8a79d93bbd0099f4ea9c619ef6bb392f5d"
+      elif [ "$UNAME" == "aarch64" ]; then
+        yazi_zip="yazi-aarch64-unknown-linux-musl"; yazi_sha="dd569daecaae914185f295634109295ccd25c1b42b02eb89a74f651970024f2e"
+      fi
+      info "Installing yazi $YAZI_VERSION"
+      wget -q "https://github.com/sxyazi/yazi/releases/download/$YAZI_VERSION/$yazi_zip.zip" -O /tmp/yazi.zip
+      echo "$yazi_sha  /tmp/yazi.zip" | sha256sum -c --quiet
+      rm -rf /tmp/"$yazi_zip"
+      unzip -q -o /tmp/yazi.zip -d /tmp
+      install -m 755 /tmp/"$yazi_zip"/yazi /tmp/"$yazi_zip"/ya ~/.local/bin/
+    else
+      info "yazi $YAZI_VERSION already installed"
+    fi
+  fi
+}
+
 install_herdr () {
   # macOS gets herdr from brew_packages; Linux uses the official installer.
   if [ "$MACHINE" == "debian" ] && [[ ! -x "$(command -v herdr)" ]]; then
@@ -304,6 +343,7 @@ install_neovim_plugins
 install_lazygit
 install_tmux_plugins
 install_ranger_plugins
+install_yazi
 install_lsd
 install_herdr
 install_herdr_plugins
