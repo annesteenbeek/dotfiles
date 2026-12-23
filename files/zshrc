@@ -124,7 +124,7 @@ alias l='ls -lah'
 alias r='ros2'
 alias -- -="cd -"
 alias i='sudo apt install -y'
-alias oc='opencode'
+# alias oc='opencode'
 alias python='python3'
 alias lzd="lazydocker"
 
@@ -203,3 +203,6 @@ fi
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 
+
+# Load private secrets (API keys etc.)
+[ -f ~/.secrets.env ] && source ~/.secrets.env
