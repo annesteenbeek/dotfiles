@@ -100,6 +100,9 @@ detach = "prefix+d"
 # Keybinding help.
 help = "prefix+?"
 
+# Built-in machines/agents sidebar (default prefix+b is taken by herdr-sidebar plugin).
+toggle_sidebar = "prefix+s"
+
 # -------------------------------------------------------------------
 # Navigate mode
 # -------------------------------------------------------------------
