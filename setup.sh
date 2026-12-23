@@ -133,8 +133,30 @@ install_vim_plugins () {
     curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
       https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
   fi
-  # Headless: works without a TTY (e.g. from scripts or a non-interactive shell)
-  vim -Es -u ~/.vimrc -i NONE -c "PlugInstall --sync" -c "qa" </dev/null || warn "vim PlugInstall reported errors"
+  # Headless: works without a TTY (e.g. from scripts or a non-interactive shell).
+  # stdin must stay open: at EOF (</dev/null) vim quits before the clones finish, with exit code 0.
+  # The time limit is done by hand because macOS has no `timeout`.
+  local limit="${VIM_PLUGIN_TIMEOUT:-300}" waited=0 vim_pid plugin missing=""
+  vim -Es -u ~/.vimrc -i NONE -c "PlugInstall --sync" -c "qa" \
+    < <(exec sleep "$((limit + 10))" 2>/dev/null) >/dev/null 2>&1 &
+  vim_pid=$!
+  while kill -0 "$vim_pid" 2>/dev/null; do
+    if [ "$waited" -ge "$limit" ]; then
+      warn "vim PlugInstall not finished after ${limit}s, stopping it"
+      kill -9 "$vim_pid" 2>/dev/null || true
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+    if [ $((waited % 10)) -eq 0 ]; then info "Still installing VIM plugins (${waited}s)"; fi
+  done
+  wait "$vim_pid" 2>/dev/null || warn "vim PlugInstall reported errors"
+  # vim's exit code doesn't show failed clones, so check the plugin directories
+  for plugin in $(sed -nE "s/^[[:space:]]*Plug '([^']+)'.*/\1/p" ~/.vimrc); do
+    plugin="$(basename "$plugin" .git)"
+    [ -n "$(ls ~/.vim/plugged/"$plugin" 2>/dev/null)" ] || missing="$missing $plugin"
+  done
+  if [ -n "$missing" ]; then warn "VIM plugins not installed:$missing"; fi
   # TODO install vim plugins, mainly command T, which requires ruby make
   # TODO also install code formaters, pylint
 }
