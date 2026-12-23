@@ -85,6 +85,23 @@ place_dotfiles() {
         ln -s "$source_path" "$dest"
       fi
     done
+    prune_stale_links
+}
+
+prune_stale_links() {
+  # Remove dangling symlinks left behind when a file is deleted from files/
+  # (e.g. an old nvim config), but only those pointing into this repo.
+  local link target
+  find ~/.config -maxdepth 6 -type l 2>/dev/null | while read -r link; do
+    [ -e "$link" ] && continue
+    target="$(readlink "$link")"
+    case "$target" in
+      "$FILE_DIR"/*)
+        warn "Removing stale link $link -> $target"
+        rm "$link"
+        ;;
+    esac
+  done || true  # find may exit non-zero on unreadable dirs (set -e + pipefail)
 }
 
 install_lsd () {
