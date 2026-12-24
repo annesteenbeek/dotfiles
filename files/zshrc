@@ -38,7 +38,7 @@ setopt SHARE_HISTORY
 setopt GLOB_COMPLETE
 export HISTSIZE=100000
 export SAVEHIST=$HISTSIZE
-# Prefer neovim when installed (ranger/rifle uses $VISUAL, then $EDITOR)
+# Prefer neovim when installed (yazi and ranger open text files with $EDITOR)
 if command -v nvim &> /dev/null; then
   export EDITOR=nvim
 else
@@ -85,7 +85,22 @@ function ranger-cd {
     fi  
     rm -f -- "$tempfile"
 }
-bindkey -s '^O' 'ranger-cd\n'
+
+# yazi: `y` opens it, and on quit with `q` the shell cd's to where you ended up
+# (`Q` quits without changing directory). Falls back to ranger without yazi.
+function y {
+    if ! command -v yazi &> /dev/null; then
+        ranger-cd "$@"
+        return
+    fi
+    local tmp cwd
+    tmp="$(mktemp -t yazi-cwd.XXXXXX)"
+    yazi "$@" --cwd-file="$tmp"
+    IFS= read -r -d '' cwd < "$tmp"
+    [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+    rm -f -- "$tmp"
+}
+bindkey -s '^O' 'y\n'
 
 # reset stuck mouse-reporting mode left behind by a crashed/dropped ssh session
 function ssh {
@@ -109,7 +124,7 @@ alias l='ls -lah'
 alias r='ros2'
 alias -- -="cd -"
 alias i='sudo apt install -y'
-alias oc='opencode'
+# alias oc='opencode'
 alias python='python3'
 alias lzd="lazydocker"
 
@@ -188,3 +203,6 @@ fi
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 
+
+# Load private secrets (API keys etc.)
+[ -f ~/.secrets.env ] && source ~/.secrets.env

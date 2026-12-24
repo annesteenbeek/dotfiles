@@ -1,0 +1,17 @@
+# ~/.config/yazi/yazi.toml — only the settings that differ from yazi's defaults.
+# Defaults: https://github.com/sxyazi/yazi/blob/main/yazi-config/preset/yazi-default.toml
+
+[mgr]
+ratio          = [1, 3, 4]   # parent | current | preview (bigger preview for images/PDFs)
+sort_by        = "natural"
+sort_dir_first = true
+show_hidden    = false       # toggle with `.`
+linemode       = "size"
+
+[preview]
+# Image/PDF previews render through the terminal's graphics protocol
+# (kitty/Ghostty, iTerm2, sixel); chafa is the fallback elsewhere.
+max_width    = 1200
+max_height   = 1800
+image_filter = "lanczos3"
+image_quality = 80
