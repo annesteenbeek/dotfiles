@@ -188,3 +188,6 @@ claude = [
 [theme]
 name = "tokyo-night"
 auto_switch = false
+
+[ui.toast]
+delivery = "herdr"
